@@ -6,6 +6,15 @@ const topArtistBtn = document.querySelector('#top-artist')
 const topAlbumBtn = document.querySelector('#top-album')
 const outputDom = document.querySelector('#showTracks')
 
+// messages shown when a list comes back empty
+const emptyMessages = {
+    recenttracks: 'No recent listens found.',
+    topartists:
+        'Top artists are not available yet: charts are updated once a day. Check back later.',
+    topalbums:
+        'Top albums are not available yet: charts are updated once a day. Check back later.'
+}
+
 async function passingDataToBackend(artists) {
     // endpoint for fetching artist
     const backendRoute = '/fetch-artists-images'
@@ -13,12 +22,29 @@ async function passingDataToBackend(artists) {
     const stringArtists = artists.join(',')
     // get response
     const response = await fetch(
-        `${backendRoute}?artists=${encodeURIComponent(stringArtists)}`
+        `${backendRoute}?artists=${encodeURIComponent(stringArtists)}`,
+        { headers: { Accept: 'application/json' } }
     )
+    // images are optional: a failure here must not break the list
+    if (!response.ok) {
+        throw new Error(`Artist images request failed (HTTP ${response.status})`)
+    }
     // get data
     const data = await response.json()
     // return data
     return data
+}
+
+// show an info or error message in place of the list
+function showMessage(text, type = 'info') {
+    outputDom.innerHTML = ''
+    const message = document.createElement('p')
+    message.textContent = text
+    message.className =
+        type === 'error'
+            ? 'mt-6 rounded-md border border-red-500 px-4 py-3 text-sm text-red-500'
+            : 'mt-6 rounded-md border border-blue-500 px-4 py-3 text-sm'
+    outputDom.appendChild(message)
 }
 
 // functions
@@ -28,14 +54,34 @@ async function callBackend(endpoint) {
     // show animation
     showSpinner()
     try {
-        // get response
-        const response = await fetch(cleanEndpoint)
-        const data = await response.json()
-        // Process Data
-        await processData(data)
+        // get response (ask Laravel for JSON errors, not HTML pages)
+        const response = await fetch(cleanEndpoint, {
+            headers: { Accept: 'application/json' }
+        })
+        // read body as JSON when possible
+        const data = await response.json().catch(() => null)
+
+        if (!response.ok) {
+            // server error: use the backend message if there is one
+            const reason =
+                data?.error ||
+                (response.status === 429
+                    ? 'Too many requests: wait a minute and try again.'
+                    : `The server answered with an error (HTTP ${response.status}).`)
+            showMessage(`Could not load listening data. ${reason}`, 'error')
+        } else if (!data) {
+            showMessage('Could not load listening data: invalid response from the server.', 'error')
+        } else {
+            // Process Data
+            await processData(data)
+        }
     } catch (error) {
-        //
-        outputDom.innerText = `${error}`
+        // network down, server unreachable, etc.
+        console.error(error)
+        showMessage(
+            'Could not reach the server. Check your connection and try again.',
+            'error'
+        )
     }
     // remove Animation
     removeSpinner()
@@ -47,19 +93,31 @@ async function processData(data) {
 
     // key // pull out keys from data
     const key = Object.keys(data)[0]
+    // list inside the response, e.g. data.topartists.artist
+    const listField = { recenttracks: 'track', topartists: 'artist', topalbums: 'album' }
+    const list = data[key]?.[listField[key]]
+
+    // unknown response shape
+    if (!Array.isArray(list)) {
+        showMessage('Could not load listening data: unexpected response from the server.', 'error')
+        return
+    }
+    // nothing to show: say why instead of leaving the page blank
+    if (list.length === 0) {
+        showMessage(emptyMessages[key])
+        return
+    }
+
     // if else
     if (key === 'recenttracks') {
-        const recentTracks = data[key].track
         // print
-        printRecentTracks(recentTracks)
+        printRecentTracks(list)
     } else if (key === 'topartists') {
-        const topArtists = data[key].artist
         // print
-        await printTopArtistsOrAlbum(topArtists, 'artists')
+        await printTopArtistsOrAlbum(list, 'artists')
     } else if (key === 'topalbums') {
         // print
-        const topAlbums = data[key].album
-        await printTopArtistsOrAlbum(topAlbums)
+        await printTopArtistsOrAlbum(list)
     }
 }
 
@@ -85,7 +143,7 @@ async function printTopArtistsOrAlbum(data, string = '') {
             <div class="playcount">PlayCount | <strong>${playcount}</strong></div>
             <div class="artist-name"> <a href="${url}"> <strong>${artistName}</strong></a></div>
         `
-        image.src = imageUrl
+        setImage(image, imageUrl)
         image.alt = artistName
         image.style.height = '160px'
         image.style.width = '160px'
@@ -100,8 +158,13 @@ async function printTopArtistsOrAlbum(data, string = '') {
     outputDom.appendChild(newList)
     // printing artists
     if (string === 'artists') {
-        // call backend to fetch images
-        const images = await passingDataToBackend(artists)
+        // call backend to fetch images (keep the list even if this fails)
+        let images = {}
+        try {
+            images = await passingDataToBackend(artists)
+        } catch (error) {
+            console.warn(error)
+        }
         // get all images field
         let fields = document.querySelectorAll('.last-fm-list-style > img')
         // set a counter
@@ -113,7 +176,7 @@ async function printTopArtistsOrAlbum(data, string = '') {
             // get current image
             const imageUrl = images[key]
             // printing
-            fields[counter].src = imageUrl
+            if (fields[counter]) setImage(fields[counter], imageUrl)
             // incrementing counter
             counter++
         }
@@ -137,7 +200,7 @@ function printRecentTracks(recentTracks) {
             <div class="artist-name">Artist | <strong>${artist}</strong></div>
             <div class="album-name">Album | <strong>${album}</strong></div>
         `
-        image.src = imageUrl
+        setImage(image, imageUrl)
         image.alt = song
         image.style.height = '160px'
         image.style.width = '160px'
@@ -149,6 +212,18 @@ function printRecentTracks(recentTracks) {
         newList.appendChild(listItem)
     }
     outputDom.appendChild(newList)
+}
+
+// set an image, hiding it cleanly when there is no URL or it fails to load
+function setImage(image, url) {
+    image.onerror = () => (image.style.visibility = 'hidden')
+    if (url) {
+        image.style.visibility = 'visible'
+        image.src = url
+    } else {
+        image.removeAttribute('src')
+        image.style.visibility = 'hidden'
+    }
 }
 
 function showSpinner() {

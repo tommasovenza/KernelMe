@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -37,7 +38,11 @@ class LastFmController extends Controller
                 'name' => $meta['track_name'] ?? '',
                 'artist' => ['#text' => $meta['artist_name'] ?? ''],
                 'album' => ['#text' => $meta['release_name'] ?? ''],
-                'image' => $this->images($this->coverUrl($meta['mbid_mapping']['caa_release_mbid'] ?? null)),
+                'image' => $this->images($this->albumCover(
+                    $meta['mbid_mapping']['caa_release_mbid'] ?? null,
+                    $meta['artist_name'] ?? '',
+                    $meta['release_name'] ?? ''
+                )),
             ];
         }
 
@@ -91,7 +96,7 @@ class LastFmController extends Controller
                 'name' => $albumName,
                 'playcount' => $release['listen_count'] ?? 0,
                 'url' => 'https://www.last.fm/music/' . rawurlencode($artistName) . '/' . rawurlencode($albumName),
-                'image' => $this->images($this->coverUrl($release['caa_release_mbid'] ?? null)),
+                'image' => $this->images($this->albumCover($release['caa_release_mbid'] ?? null, $artistName, $albumName)),
             ];
         }
 
@@ -119,10 +124,38 @@ class LastFmController extends Controller
         return response()->json($results);
     }
 
-    // Cover Art Archive image for a release, or '' if unknown
-    private function coverUrl(?string $releaseMbid): string
+    // Album cover: Cover Art Archive when ListenBrainz knows the release,
+    // otherwise a Deezer album search (cached for 30 days). '' if not found.
+    private function albumCover(?string $releaseMbid, string $artist, string $album): string
     {
-        return $releaseMbid ? "https://coverartarchive.org/release/{$releaseMbid}/front-250" : '';
+        if ($releaseMbid) {
+            return "https://coverartarchive.org/release/{$releaseMbid}/front-250";
+        }
+        if ($album === '') {
+            return '';
+        }
+
+        $cacheKey = 'deezer-cover:' . md5(mb_strtolower("{$artist}|{$album}"));
+
+        // a null result (Deezer down) is not cached, so it is retried next time
+        return Cache::remember($cacheKey, now()->addDays(30), function () use ($artist, $album) {
+            $response = Http::timeout(5)->get('https://api.deezer.com/search/album', [
+                'q' => "{$artist} {$album}",
+                'limit' => 1,
+            ]);
+            if ($response->failed()) {
+                return null;
+            }
+
+            $first = $response->json('data.0');
+            $deezerArtist = mb_strtolower(trim($first['artist']['name'] ?? ''));
+
+            // avoid wrong covers: the artist must match
+            if ($deezerArtist === '' || !str_contains(mb_strtolower($artist), $deezerArtist)) {
+                return '';
+            }
+            return $first['cover_medium'] ?? '';
+        }) ?? '';
     }
 
     // Last.fm-style image array: the frontend reads image[3]['#text']
