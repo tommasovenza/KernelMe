@@ -36,8 +36,7 @@
 
                     <p>I’m a software developer based in Italy, currently working at <strong>Etruria PA</strong> on web
                         applications for the
-                        public administration. Previously I worked on a clinical trials management platform at Siena
-                        Imaging. I build side projects like this portfolio, a Last.fm dashboard and a small PHP job board,
+                        public administration. Previously I worked on a clinical trials management platform. I build side projects like this portfolio, a Last.fm dashboard and a small PHP job board,
                         working across the stack with a focus on clean backend code and simple, readable interfaces.</p>
                 </div>
                 <div class="what-i-do-card">
@@ -146,35 +145,6 @@
 
                         <div class="project-link">
                             <a href="https://tommasovenza.com" target="_blank" rel="noopener noreferrer">Kernel Me</a>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Siena Imaging Project --}}
-                <div class="project">
-                    <div class="project-card"
-                        style="background-image: url('{{ asset('/images/projects/siena-imaging.webp') }}');">
-                        <div class="project-name">Wordpress</div>
-                        {{-- Anchor --}}
-                        <a href="https://www.sienaimaging.it" target="_blank" rel="noopener noreferrer">
-                            <div class="overlay">
-                                <div class="text-2xl">Siena Imaging</div>
-                            </div>
-                        </a>
-                    </div>
-
-                    {{-- Bottom Content --}}
-                    <div class="project-content mt-4 flex justify-between items-center">
-                        <div class="github-link">
-                            <a href="#" target="_blank" rel="noopener noreferrer">
-                                <img src="{{ asset('/images/tech-logos/elementor.svg') }}" alt="elementor logo"
-                                    style="height: 40px">
-                            </a>
-                        </div>
-
-                        <div class="project-link">
-                            <a href="https://www.sienaimaging.it" target="_blank" rel="noopener noreferrer">Siena
-                                Imaging</a>
                         </div>
                     </div>
                 </div>
