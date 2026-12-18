@@ -10,6 +10,8 @@
 @section('content')
     <div class="container pb-10">
         <h1 class="text-3xl">Recent Listening</h1>
+        {{-- Now Playing (filled by lastfm.js, hidden when nothing is playing) --}}
+        <div id="now-playing" class="hidden"></div>
         <div class="controls-container">
             <div class="song-controls">
                 {{-- Recent Tracks --}}

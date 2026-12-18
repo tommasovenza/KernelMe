@@ -49,6 +49,7 @@ Route::get('/my-listens', [LastFmController::class, 'showLastFmView'])->name('li
 // added middleware for these API routes
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/last-fm/recent-tracks', [LastFmController::class, 'recentTracks']); // recent tracks
+    Route::get('/last-fm/now-playing', [LastFmController::class, 'nowPlaying']); // now playing
     Route::get('/top-artist', [LastFmController::class, 'topArtist']); // top artist
     Route::get('/top-album', [LastFmController::class, 'topAlbum']); // top album
     Route::get('/fetch-artists-images', [LastFmController::class, 'fetchArtistsImages']); // fetch artists images

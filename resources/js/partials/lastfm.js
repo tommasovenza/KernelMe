@@ -226,6 +226,75 @@ function setImage(image, url) {
     }
 }
 
+// ---- Now Playing ----
+const nowPlayingDom = document.querySelector('#now-playing')
+const NOW_PLAYING_REFRESH_MS = 30000
+
+// fetch what is playing right now and show/hide the box
+async function updateNowPlaying() {
+    // no box on this page, or tab in background: skip
+    if (!nowPlayingDom || document.hidden) return
+    try {
+        const response = await fetch('/last-fm/now-playing', {
+            headers: { Accept: 'application/json' }
+        })
+        if (!response.ok) {
+            throw new Error(`Now playing request failed (HTTP ${response.status})`)
+        }
+        const data = await response.json()
+        renderNowPlaying(data.nowplaying)
+    } catch (error) {
+        // not critical: hide the box and keep the page working
+        console.warn(error)
+        renderNowPlaying(null)
+    }
+}
+
+// build the box with DOM nodes (textContent, no HTML injection)
+function renderNowPlaying(track) {
+    nowPlayingDom.innerHTML = ''
+    if (!track) {
+        nowPlayingDom.classList.add('hidden')
+        return
+    }
+
+    const box = document.createElement(track.url ? 'a' : 'div')
+    if (track.url) {
+        box.href = track.url
+        box.target = '_blank'
+        box.rel = 'noopener'
+    }
+    box.className =
+        'mt-6 flex items-center gap-4 rounded-md border border-green-500 p-3 hover:opacity-90'
+
+    const image = document.createElement('img')
+    image.alt = track.album || track.name
+    image.style.height = '64px'
+    image.style.width = '64px'
+    image.className = 'rounded'
+    setImage(image, track.image)
+
+    const text = document.createElement('div')
+    const label = document.createElement('div')
+    label.className = 'flex items-center gap-2 text-xs uppercase tracking-wide text-green-500'
+    const dot = document.createElement('span')
+    dot.className = 'inline-block h-2 w-2 rounded-full bg-green-500 animate-pulse'
+    label.append(dot, 'Now playing')
+
+    const song = document.createElement('div')
+    song.className = 'font-semibold'
+    song.textContent = track.name
+
+    const details = document.createElement('div')
+    details.className = 'text-sm opacity-80'
+    details.textContent = track.album ? `${track.artist} · ${track.album}` : track.artist
+
+    text.append(label, song, details)
+    box.append(image, text)
+    nowPlayingDom.appendChild(box)
+    nowPlayingDom.classList.remove('hidden')
+}
+
 function showSpinner() {
     document.querySelector('.spinner').classList.add('show')
 }
@@ -246,6 +315,11 @@ function init() {
 
     // set timeout
     setTimeout(() => callBackend('/last-fm/recent-tracks'), 100)
+
+    // now playing: load now, refresh periodically and when the tab becomes visible again
+    updateNowPlaying()
+    setInterval(updateNowPlaying, NOW_PLAYING_REFRESH_MS)
+    document.addEventListener('visibilitychange', updateNowPlaying)
 }
 
 // init page

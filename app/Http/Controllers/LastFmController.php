@@ -11,24 +11,92 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Listens page data.
  *
- * Last.fm's API now requires a Pro subscription, so data is read from
- * ListenBrainz (fed by Last.fm). Responses are reshaped into the same
- * JSON format Last.fm used, so resources/js/partials/lastfm.js works unchanged.
+ * Last.fm's API now requires a Pro subscription, so:
+ * - recent tracks and "now playing" come from stats.fm (synced with Spotify in near real time);
+ * - top artists and albums come from ListenBrainz (full history since 2009).
+ * Responses are reshaped into the JSON format Last.fm used,
+ * so resources/js/partials/lastfm.js keeps working.
  */
 class LastFmController extends Controller
 {
     private string $user = "tomminodev";
     private string $baseEndpoint = "https://api.listenbrainz.org/1";
 
-    // Recent Track Method
+    private string $statsFmUser = "1167741370";
+    private string $statsFmEndpoint = "https://api.stats.fm/api/v1";
+
+    // Recent Track Method: stats.fm first, ListenBrainz as fallback
     public function recentTracks(): JsonResponse
+    {
+        $tracks = $this->statsFmRecentTracks() ?? $this->listenBrainzRecentTracks();
+
+        if ($tracks === null) {
+            return $this->errorResponse();
+        }
+
+        return response()->json(['recenttracks' => ['track' => $tracks]]);
+    }
+
+    // What is playing right now on Spotify (null when nothing is playing)
+    public function nowPlaying(): JsonResponse
+    {
+        $response = Http::timeout(10)->get("{$this->statsFmEndpoint}/users/{$this->statsFmUser}/streams/current");
+
+        if ($response->failed()) {
+            return $this->errorResponse();
+        }
+
+        $item = $response->json('item');
+        if (!$item || empty($item['isPlaying'])) {
+            return response()->json(['nowplaying' => null]);
+        }
+
+        $track = $item['track'];
+        $spotifyId = $track['externalIds']['spotify'][0] ?? null;
+
+        return response()->json(['nowplaying' => [
+            'name' => $track['name'] ?? '',
+            'artist' => $this->joinArtists($track['artists'] ?? []),
+            'album' => $track['albums'][0]['name'] ?? '',
+            'image' => $track['albums'][0]['image'] ?? '',
+            'url' => $spotifyId ? "https://open.spotify.com/track/{$spotifyId}" : null,
+        ]]);
+    }
+
+    // stats.fm recent streams in Last.fm format, or null on failure
+    private function statsFmRecentTracks(): ?array
+    {
+        $response = Http::timeout(10)->get("{$this->statsFmEndpoint}/users/{$this->statsFmUser}/streams/recent", [
+            'limit' => 15,
+        ]);
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $tracks = [];
+        foreach (array_slice($response->json('items', []) ?? [], 0, 15) as $stream) {
+            $track = $stream['track'] ?? [];
+            $tracks[] = [
+                'name' => $track['name'] ?? '',
+                'artist' => ['#text' => $this->joinArtists($track['artists'] ?? [])],
+                'album' => ['#text' => $track['albums'][0]['name'] ?? ''],
+                'image' => $this->images($track['albums'][0]['image'] ?? ''),
+            ];
+        }
+
+        return $tracks;
+    }
+
+    // ListenBrainz recent listens in Last.fm format, or null on failure
+    private function listenBrainzRecentTracks(): ?array
     {
         $response = Http::timeout(10)->get("{$this->baseEndpoint}/user/{$this->user}/listens", [
             'count' => 15,
         ]);
 
         if ($response->failed()) {
-            return $this->errorResponse();
+            return null;
         }
 
         $tracks = [];
@@ -46,7 +114,7 @@ class LastFmController extends Controller
             ];
         }
 
-        return response()->json(['recenttracks' => ['track' => $tracks]]);
+        return $tracks;
     }
 
     public function topArtist(): JsonResponse
@@ -156,6 +224,12 @@ class LastFmController extends Controller
             }
             return $first['cover_medium'] ?? '';
         }) ?? '';
+    }
+
+    // "Artist A, Artist B"
+    private function joinArtists(array $artists): string
+    {
+        return implode(', ', array_map(fn ($artist) => $artist['name'] ?? '', $artists));
     }
 
     // Last.fm-style image array: the frontend reads image[3]['#text']
