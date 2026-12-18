@@ -32,7 +32,7 @@ async function callBackend(endpoint) {
         const response = await fetch(cleanEndpoint)
         const data = await response.json()
         // Process Data
-        processData(data)
+        await processData(data)
     } catch (error) {
         //
         outputDom.innerText = `${error}`
@@ -41,7 +41,7 @@ async function callBackend(endpoint) {
     removeSpinner()
 }
 
-function processData(data) {
+async function processData(data) {
     // clean html
     outputDom.innerHTML = ''
 
@@ -55,11 +55,11 @@ function processData(data) {
     } else if (key === 'topartists') {
         const topArtists = data[key].artist
         // print
-        printTopArtistsOrAlbum(topArtists, 'artists')
+        await printTopArtistsOrAlbum(topArtists, 'artists')
     } else if (key === 'topalbums') {
         // print
         const topAlbums = data[key].album
-        printTopArtistsOrAlbum(topAlbums)
+        await printTopArtistsOrAlbum(topAlbums)
     }
 }
 
@@ -81,9 +81,9 @@ async function printTopArtistsOrAlbum(data, string = '') {
         const textContainer = document.createElement('div')
         const image = document.createElement('img')
         textContainer.innerHTML = `
-        <div class="counter">N° | <strong>${index + 1}</strong></div>
-        <div class="playcount">PlayCount | <strong>${playcount}</strong></div>
-        <div class="artist-name"> <a href="${url}"> <strong>${artistName}</strong></a></div>
+            <div class="counter">N° | <strong>${index + 1}</strong></div>
+            <div class="playcount">PlayCount | <strong>${playcount}</strong></div>
+            <div class="artist-name"> <a href="${url}"> <strong>${artistName}</strong></a></div>
         `
         image.src = imageUrl
         image.alt = artistName
@@ -133,9 +133,9 @@ function printRecentTracks(recentTracks) {
         const album = item.album['#text']
         const artist = item.artist['#text']
         textContainer.innerHTML = `
-        <div class="song-name">Song | <strong>${song}</strong></div>
-        <div class="artist-name">Artist | <strong>${artist}</strong></div>
-        <div class="album-name">Album | <strong>${album}</strong></div>
+            <div class="song-name">Song | <strong>${song}</strong></div>
+            <div class="artist-name">Artist | <strong>${artist}</strong></div>
+            <div class="album-name">Album | <strong>${album}</strong></div>
         `
         image.src = imageUrl
         image.alt = song
@@ -149,26 +149,6 @@ function printRecentTracks(recentTracks) {
         newList.appendChild(listItem)
     }
     outputDom.appendChild(newList)
-}
-
-function createEnpoints(artists) {
-    const endpoints = []
-    artists.forEach(artist => {
-        let newArtistName = ''
-        for (let index = 0; index < artist.length; index++) {
-            let letter = artist[index]
-            // console.log(letter)
-            if (letter === ' ') {
-                letter = '+'
-            }
-            newArtistName += letter
-        }
-        // console.log(newArtistName)
-        endpoints.push(
-            `https://api.deezer.com/search/artist?q=${newArtistName}&limit=1`
-        )
-    })
-    return endpoints
 }
 
 function showSpinner() {
