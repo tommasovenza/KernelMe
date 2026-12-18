@@ -7,85 +7,108 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * Listens page data.
+ *
+ * Last.fm's API now requires a Pro subscription, so data is read from
+ * ListenBrainz (fed by Last.fm). Responses are reshaped into the same
+ * JSON format Last.fm used, so resources/js/partials/lastfm.js works unchanged.
+ */
 class LastFmController extends Controller
 {
-    // private
-    private string $user = "tommibommi";
-    private string $baseEndpoint = "https://ws.audioscrobbler.com/2.0/";
+    private string $user = "tomminodev";
+    private string $baseEndpoint = "https://api.listenbrainz.org/1";
 
     // Recent Track Method
     public function recentTracks(): JsonResponse
     {
-        // get Last Fm Key from .env file through config services
-        $lastFmKey = $this->getLastFMKey();
+        $response = Http::timeout(10)->get("{$this->baseEndpoint}/user/{$this->user}/listens", [
+            'count' => 15,
+        ]);
 
-        // Call API through, PHP HTTP client => Guzzle
-        $response = Http::get($this->baseEndpoint, [
-            'method' => 'user.getrecenttracks',
-            'user' => $this->user,
-            'limit' => 15,
-            'api_key' => $lastFmKey,
-            'format' => 'json',
-            // 'period' => '1month'
-        ])->throw();
+        if ($response->failed()) {
+            return $this->errorResponse();
+        }
 
-        // get JSON
-        $json = $response->json();
+        $tracks = [];
+        foreach ($response->json('payload.listens', []) as $listen) {
+            $meta = $listen['track_metadata'];
+            $tracks[] = [
+                'name' => $meta['track_name'] ?? '',
+                'artist' => ['#text' => $meta['artist_name'] ?? ''],
+                'album' => ['#text' => $meta['release_name'] ?? ''],
+                'image' => $this->images($this->coverUrl($meta['mbid_mapping']['caa_release_mbid'] ?? null)),
+            ];
+        }
 
-        // return json to
-        return response()->json($json, 200);
+        return response()->json(['recenttracks' => ['track' => $tracks]]);
     }
 
     public function topArtist(): JsonResponse
     {
-        // get Last Fm Key from .env file through config services
-        $lastFmKey = $this->getLastFMKey();
+        $response = Http::timeout(10)->get("{$this->baseEndpoint}/stats/user/{$this->user}/artists", [
+            'range' => 'all_time',
+            'count' => 20,
+        ]);
 
-        // Call API through, PHP HTTP client => Guzzle
-        $response = Http::get($this->baseEndpoint, [
-            'method' => 'user.gettopartists',
-            'user' => $this->user,
-            'limit' => 20,
-            'api_key' => $lastFmKey,
-            'format' => 'json',
-        ])->throw();
+        if ($response->failed()) {
+            return $this->errorResponse();
+        }
 
-        // get JSON
-        $json = $response->json();
+        // 204 = stats not computed yet: return an empty list
+        $artists = [];
+        foreach ($response->json('payload.artists', []) ?? [] as $artist) {
+            $name = $artist['artist_name'] ?? '';
+            $artists[] = [
+                'name' => $name,
+                'playcount' => $artist['listen_count'] ?? 0,
+                'url' => 'https://www.last.fm/music/' . rawurlencode($name),
+                // artist photos are fetched from Deezer by the frontend
+                'image' => $this->images(''),
+            ];
+        }
 
-        // return json to
-        return response()->json($json, 200);
+        return response()->json(['topartists' => ['artist' => $artists]]);
     }
 
     public function topAlbum(): JsonResponse
     {
-        // get Last Fm Key from .env file through config services
-        $lastFmKey = $this->getLastFMKey();
+        $response = Http::timeout(10)->get("{$this->baseEndpoint}/stats/user/{$this->user}/releases", [
+            'range' => 'all_time',
+            'count' => 20,
+        ]);
 
-        // Call API through, PHP HTTP client => Guzzle
-        $response = Http::get($this->baseEndpoint, [
-            'method' => 'user.gettopalbums',
-            'user' => $this->user,
-            'limit' => 20,
-            'api_key' => $lastFmKey,
-            'format' => 'json',
-        ])->throw();
+        if ($response->failed()) {
+            return $this->errorResponse();
+        }
 
-        // get JSON
-        $json = $response->json();
+        // 204 = stats not computed yet: return an empty list
+        $albums = [];
+        foreach ($response->json('payload.releases', []) ?? [] as $release) {
+            $artistName = $release['artist_name'] ?? '';
+            $albumName = $release['release_name'] ?? '';
+            $albums[] = [
+                'name' => $albumName,
+                'playcount' => $release['listen_count'] ?? 0,
+                'url' => 'https://www.last.fm/music/' . rawurlencode($artistName) . '/' . rawurlencode($albumName),
+                'image' => $this->images($this->coverUrl($release['caa_release_mbid'] ?? null)),
+            ];
+        }
 
-        // return json to
-        return response()->json($json, 200);
+        return response()->json(['topalbums' => ['album' => $albums]]);
     }
 
     public function fetchArtistsImages(Request $request): JsonResponse
     {
         $deezerEndpoint = 'https://api.deezer.com/search/artist';
         $artists = explode(',', $request->query('artists'));
-        // dd($artists);
 
         $results = [];
         foreach ($artists as $artist) {
+            // empty list (stats not ready yet) arrives as a single empty name
+            if (trim($artist) === '') {
+                continue;
+            }
             $response = Http::get($deezerEndpoint, [
                 'q' => trim($artist),
                 'limit' => 1,
@@ -96,11 +119,21 @@ class LastFmController extends Controller
         return response()->json($results);
     }
 
-    private function getLastFMKey(): string
+    // Cover Art Archive image for a release, or '' if unknown
+    private function coverUrl(?string $releaseMbid): string
     {
-        // get Last Fm Key from .env file through config services
-        $lastFmKey = config('services.last_fm_key');
-        return $lastFmKey;
+        return $releaseMbid ? "https://coverartarchive.org/release/{$releaseMbid}/front-250" : '';
+    }
+
+    // Last.fm-style image array: the frontend reads image[3]['#text']
+    private function images(string $url): array
+    {
+        return array_fill(0, 4, ['#text' => $url]);
+    }
+
+    private function errorResponse(): JsonResponse
+    {
+        return response()->json(['error' => 'Listening data is temporarily unavailable.'], 502);
     }
 
     // return show view
