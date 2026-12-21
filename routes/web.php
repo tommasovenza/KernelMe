@@ -8,11 +8,24 @@ use App\Http\Controllers\ContactController;
 use App\Models\Post;
 
 // Home Route
-Route::get('/', function () {
+Route::get('/', function (\Illuminate\Http\Request $request) {
     // Link header: tells AI agents where the site summary (llms.txt) is
+    $link = '<' . url('/llms.txt') . '>; rel="describedby"; type="text/plain"';
+
+    // AI agents that ask for Markdown get the site summary instead of the HTML page;
+    // "Vary: Accept" keeps any cache from mixing the two versions
+    if (str_contains($request->header('Accept', ''), 'text/markdown')) {
+        return response()
+            ->view('llms', ['posts' => Post::orderByDesc('date')->get()])
+            ->header('Content-Type', 'text/markdown; charset=utf-8')
+            ->header('Link', $link)
+            ->header('Vary', 'Accept');
+    }
+
     return response()
         ->view('layout.home')
-        ->header('Link', '<' . url('/llms.txt') . '>; rel="describedby"; type="text/plain"');
+        ->header('Link', $link)
+        ->header('Vary', 'Accept');
 })->name('home');
 
 // Music Route
