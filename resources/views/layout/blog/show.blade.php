@@ -13,6 +13,28 @@
 @section('og_url', route('post.show', $post))
 @section('canonical', route('post.show', $post))
 
+{{-- Structured data (JSON-LD): this page is an article written by Tommaso --}}
+@push('jsonld')
+    @php
+        $postJsonLd = array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'BlogPosting',
+            'headline' => strip_tags($post->title),
+            'description' => $metaDescription,
+            'url' => route('post.show', $post),
+            'mainEntityOfPage' => route('post.show', $post),
+            'image' => $post->featured_image ? asset('storage/' . $post->featured_image) : null,
+            'datePublished' => $post->date ? \Carbon\Carbon::parse($post->date)->toIso8601String() : null,
+            'dateModified' => $post->updated_at?->toIso8601String(),
+            'keywords' => $post->tags,
+            'inLanguage' => 'it',
+            'author' => ['@id' => url('/') . '#person'],
+            'publisher' => ['@id' => url('/') . '#person'],
+        ]);
+    @endphp
+    <script type="application/ld+json">{!! json_encode($postJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
+
 @section('content')
     <div class="container pb-10 blog-show">
         {{-- Heading --}}

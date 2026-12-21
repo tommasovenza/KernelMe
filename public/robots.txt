@@ -1,4 +1,7 @@
 User-agent: *
+# AI services may find and cite this site in search results,
+# but its content may not be used to train AI models.
+Content-Signal: search=yes, ai-train=no
 Disallow:
 
 Sitemap: https://tommasovenza.com/sitemap.xml

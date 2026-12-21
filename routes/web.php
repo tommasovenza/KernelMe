@@ -9,7 +9,10 @@ use App\Models\Post;
 
 // Home Route
 Route::get('/', function () {
-    return view('layout.home');
+    // Link header: tells AI agents where the site summary (llms.txt) is
+    return response()
+        ->view('layout.home')
+        ->header('Link', '<' . url('/llms.txt') . '>; rel="describedby"; type="text/plain"');
 })->name('home');
 
 // Music Route
@@ -53,6 +56,16 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/top-artist', [LastFmController::class, 'topArtist']); // top artist
     Route::get('/top-album', [LastFmController::class, 'topAlbum']); // top album
     Route::get('/fetch-artists-images', [LastFmController::class, 'fetchArtistsImages']); // fetch artists images
+});
+
+// llms.txt: site summary for AI assistants, built from the posts in the database
+// (plain text: the view prints titles unescaped, so ' does not become &#039;)
+Route::get('/llms.txt', function () {
+    $posts = Post::orderByDesc('date')->get();
+
+    return response()
+        ->view('llms', compact('posts'))
+        ->header('Content-Type', 'text/plain; charset=utf-8');
 });
 
 // Sitemap Route    

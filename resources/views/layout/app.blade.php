@@ -27,6 +27,47 @@
     <link rel="icon" type="image/x-icon" href="{{ asset('/images/head.ico') }}" />
     {{-- Token --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Structured data (JSON-LD): who runs the site, read by Google and AI assistants --}}
+    @php
+        $jsonLdFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG;
+        $siteJsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Person',
+                    '@id' => url('/') . '#person',
+                    'name' => 'Tommaso Venza',
+                    'url' => url('/'),
+                    'image' => asset('images/blog/author.webp'),
+                    'jobTitle' => 'Web Developer',
+                    'email' => 'tommasovenza@gmail.com',
+                    'knowsAbout' => ['Laravel', 'PHP', 'JavaScript', 'MySQL', 'Tailwind CSS'],
+                    'contactPoint' => [
+                        '@type' => 'ContactPoint',
+                        'contactType' => 'personal',
+                        'email' => 'tommasovenza@gmail.com',
+                        'url' => route('contacts'),
+                    ],
+                    'sameAs' => [
+                        'https://github.com/tommasovenza',
+                        'https://www.linkedin.com/in/tommasovenza/',
+                        'https://x.com/tomminoDev',
+                        'https://www.facebook.com/tommibommi',
+                        'https://www.instagram.com/tommasovenza/',
+                    ],
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => url('/') . '#website',
+                    'name' => 'Tommaso Venza',
+                    'url' => url('/'),
+                    'publisher' => ['@id' => url('/') . '#person'],
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($siteJsonLd, $jsonLdFlags) !!}</script>
+    @stack('jsonld')
     {{-- Vite Includes --}}
     @vite(['resources/css/app.css', 'resources/scss/app.scss', 'resources/js/app.js'])
 </head>
@@ -52,6 +93,7 @@
                     <li><a href="{{ route('blog') }}">Blog</a></li>
                     <li><a href="{{ route('music') }}">Music</a></li>
                     <li><a href="{{ route('listens') }}">Listens</a></li>
+                    <li><a href="{{ route('home') }}#about">About</a></li>
                     <li><a href="{{ route('contacts') }}">Contacts</a></li>
                     {{-- If Auth --}}
                     @auth
@@ -85,6 +127,7 @@
                 <li><a href="{{ route('blog') }}">Blog</a></li>
                 <li><a href="{{ route('music') }}">Music</a></li>
                 <li><a href="{{ route('listens') }}">Listens</a></li>
+                <li><a href="{{ route('home') }}#about">About</a></li>
                 <li><a href="{{ route('contacts') }}">Contacts</a></li>
                 {{-- If Auth --}}
                 @auth
