@@ -93,7 +93,6 @@
                     <li><a href="{{ route('blog') }}">Blog</a></li>
                     <li><a href="{{ route('music') }}">Music</a></li>
                     <li><a href="{{ route('listens') }}">Listens</a></li>
-                    <li><a href="{{ route('home') }}#about">About</a></li>
                     <li><a href="{{ route('contacts') }}">Contacts</a></li>
                     {{-- If Auth --}}
                     @auth
@@ -127,7 +126,6 @@
                 <li><a href="{{ route('blog') }}">Blog</a></li>
                 <li><a href="{{ route('music') }}">Music</a></li>
                 <li><a href="{{ route('listens') }}">Listens</a></li>
-                <li><a href="{{ route('home') }}#about">About</a></li>
                 <li><a href="{{ route('contacts') }}">Contacts</a></li>
                 {{-- If Auth --}}
                 @auth
