@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Client\Response;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -21,6 +22,8 @@ class LastFmController extends Controller
 {
     private string $user = "tomminodev";
     private string $baseEndpoint = "https://api.listenbrainz.org/1";
+    // ListenBrainz requires an identifying User-Agent, or it may block requests as bots
+    private string $userAgent = "KernelMe/1.0 ( https://tommasovenza.com )";
 
     private string $statsFmUser = "1167741370";
     private string $statsFmEndpoint = "https://api.stats.fm/api/v1";
@@ -91,11 +94,11 @@ class LastFmController extends Controller
     // ListenBrainz recent listens in Last.fm format, or null on failure
     private function listenBrainzRecentTracks(): ?array
     {
-        $response = Http::timeout(10)->get("{$this->baseEndpoint}/user/{$this->user}/listens", [
+        $response = $this->listenBrainz("/user/{$this->user}/listens", [
             'count' => 15,
         ]);
 
-        if ($response->failed()) {
+        if ($response === null) {
             return null;
         }
 
@@ -119,12 +122,12 @@ class LastFmController extends Controller
 
     public function topArtist(): JsonResponse
     {
-        $response = Http::timeout(10)->get("{$this->baseEndpoint}/stats/user/{$this->user}/artists", [
+        $response = $this->listenBrainz("/stats/user/{$this->user}/artists", [
             'range' => 'all_time',
             'count' => 20,
         ]);
 
-        if ($response->failed()) {
+        if ($response === null) {
             return $this->errorResponse();
         }
 
@@ -146,12 +149,12 @@ class LastFmController extends Controller
 
     public function topAlbum(): JsonResponse
     {
-        $response = Http::timeout(10)->get("{$this->baseEndpoint}/stats/user/{$this->user}/releases", [
+        $response = $this->listenBrainz("/stats/user/{$this->user}/releases", [
             'range' => 'all_time',
             'count' => 20,
         ]);
 
-        if ($response->failed()) {
+        if ($response === null) {
             return $this->errorResponse();
         }
 
@@ -224,6 +227,25 @@ class LastFmController extends Controller
             }
             return $first['cover_medium'] ?? '';
         }) ?? '';
+    }
+
+    // GET to ListenBrainz; null on HTTP errors or a non-JSON body (e.g. an anti-bot page)
+    private function listenBrainz(string $path, array $query): ?Response
+    {
+        $response = Http::timeout(10)
+            ->withUserAgent($this->userAgent)
+            ->get($this->baseEndpoint . $path, $query);
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        // 204 = stats not computed yet: empty body, but a valid answer
+        if ($response->status() !== 204 && !is_array($response->json())) {
+            return null;
+        }
+
+        return $response;
     }
 
     // "Artist A, Artist B"
