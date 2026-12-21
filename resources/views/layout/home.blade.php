@@ -8,6 +8,21 @@
 
 @section('canonical', route('home'))
 
+{{-- Structured data (JSON-LD): the home page is Tommaso's profile page --}}
+@push('jsonld')
+    @php
+        $profileJsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'ProfilePage',
+            'url' => route('home'),
+            'name' => 'Tommaso Venza | Laravel, PHP and JS Web Developer',
+            'mainEntity' => ['@id' => url('/') . '#person'],
+            'isPartOf' => ['@id' => url('/') . '#website'],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($profileJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
+
 @section('content')
     <div class="container pt-10 pb-10">
         {{-- Hero Section --}}
