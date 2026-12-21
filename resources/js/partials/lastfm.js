@@ -18,11 +18,12 @@ const emptyMessages = {
 async function passingDataToBackend(artists) {
     // endpoint for fetching artist
     const backendRoute = '/fetch-artists-images'
-    // creating strings for fetching data later from backend
-    const stringArtists = artists.join(',')
+    // send the names as a real list (artists[]=...): a comma inside a name stays safe
+    const params = new URLSearchParams()
+    artists.forEach((artist) => params.append('artists[]', artist))
     // get response
     const response = await fetch(
-        `${backendRoute}?artists=${encodeURIComponent(stringArtists)}`,
+        `${backendRoute}?${params}`,
         { headers: { Accept: 'application/json' } }
     )
     // images are optional: a failure here must not break the list
@@ -134,7 +135,7 @@ async function printTopArtistsOrAlbum(data, string = '') {
         const playcount = item.playcount
         const url = item.url
         // push artists name
-        artists.push(artistName.toLowerCase())
+        artists.push(artistName.toLowerCase().trim())
         // printing
         const textContainer = document.createElement('div')
         const image = document.createElement('img')
@@ -165,21 +166,13 @@ async function printTopArtistsOrAlbum(data, string = '') {
         } catch (error) {
             console.warn(error)
         }
-        // get all images field
-        let fields = document.querySelectorAll('.last-fm-list-style > img')
-        // set a counter
-        let counter = 0
-        // foreach on data
-        for (const key in images) {
-            // skipping
-            if (!Object.hasOwn(images, key)) continue
-            // get current image
-            const imageUrl = images[key]
-            // printing
-            if (fields[counter]) setImage(fields[counter], imageUrl)
-            // incrementing counter
-            counter++
-        }
+        // get all images field (same order as the artists list)
+        const fields = document.querySelectorAll('.last-fm-list-style > img')
+        // match each photo by artist name, not by position:
+        // a missing or repeated name must not shift the other photos
+        fields.forEach((field, index) => {
+            setImage(field, images[artists[index]])
+        })
     }
 }
 

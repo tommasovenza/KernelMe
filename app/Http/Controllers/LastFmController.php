@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Client\Response;
-use Symfony\Component\HttpFoundation\Request;
+use Illuminate\Http\Request;
 
 /**
  * Listens page data.
@@ -122,9 +122,10 @@ class LastFmController extends Controller
 
     public function topArtist(): JsonResponse
     {
+        // ask for more rows than shown: merging duplicates can shorten the list
         $response = $this->listenBrainz("/stats/user/{$this->user}/artists", [
             'range' => 'all_time',
-            'count' => 20,
+            'count' => 30,
         ]);
 
         if ($response === null) {
@@ -133,7 +134,11 @@ class LastFmController extends Controller
 
         // 204 = stats not computed yet: return an empty list
         $artists = [];
-        foreach ($response->json('payload.artists', []) ?? [] as $artist) {
+        $rows = $this->mergeDuplicates(
+            $response->json('payload.artists', []) ?? [],
+            fn ($row) => mb_strtolower(trim($row['artist_name'] ?? ''))
+        );
+        foreach ($rows as $artist) {
             $name = $artist['artist_name'] ?? '';
             $artists[] = [
                 'name' => $name,
@@ -149,9 +154,10 @@ class LastFmController extends Controller
 
     public function topAlbum(): JsonResponse
     {
+        // ask for more rows than shown: merging duplicates can shorten the list
         $response = $this->listenBrainz("/stats/user/{$this->user}/releases", [
             'range' => 'all_time',
-            'count' => 20,
+            'count' => 30,
         ]);
 
         if ($response === null) {
@@ -160,7 +166,11 @@ class LastFmController extends Controller
 
         // 204 = stats not computed yet: return an empty list
         $albums = [];
-        foreach ($response->json('payload.releases', []) ?? [] as $release) {
+        $rows = $this->mergeDuplicates(
+            $response->json('payload.releases', []) ?? [],
+            fn ($row) => mb_strtolower(trim($row['artist_name'] ?? '') . '|' . trim($row['release_name'] ?? ''))
+        );
+        foreach ($rows as $release) {
             $artistName = $release['artist_name'] ?? '';
             $albumName = $release['release_name'] ?? '';
             $albums[] = [
@@ -177,7 +187,13 @@ class LastFmController extends Controller
     public function fetchArtistsImages(Request $request): JsonResponse
     {
         $deezerEndpoint = 'https://api.deezer.com/search/artist';
-        $artists = explode(',', $request->query('artists'));
+        // names arrive as a real list (?artists[]=a&artists[]=b), so a comma inside
+        // a name is safe; a plain comma-separated string is still accepted
+        $artists = $request->query('artists', []);
+        if (!is_array($artists)) {
+            $artists = explode(',', (string) $artists);
+        }
+        $artists = array_unique(array_filter($artists, 'is_string'));
 
         $results = [];
         foreach ($artists as $artist) {
@@ -246,6 +262,29 @@ class LastFmController extends Controller
         }
 
         return $response;
+    }
+
+    // ListenBrainz splits the same artist/album into two rows (listens matched to
+    // MusicBrainz and unmatched ones): merge rows with the same key, sum their
+    // listens, sort again and keep the top 20
+    private function mergeDuplicates(array $rows, callable $key): array
+    {
+        $merged = [];
+        foreach ($rows as $row) {
+            $k = $key($row);
+            if (!isset($merged[$k])) {
+                $merged[$k] = $row;
+                continue;
+            }
+            $merged[$k]['listen_count'] = ($merged[$k]['listen_count'] ?? 0) + ($row['listen_count'] ?? 0);
+            // keep a cover id if only the second row has one
+            $merged[$k]['caa_release_mbid'] ??= $row['caa_release_mbid'] ?? null;
+        }
+
+        $list = array_values($merged);
+        usort($list, fn ($a, $b) => ($b['listen_count'] ?? 0) <=> ($a['listen_count'] ?? 0));
+
+        return array_slice($list, 0, 20);
     }
 
     // "Artist A, Artist B"
