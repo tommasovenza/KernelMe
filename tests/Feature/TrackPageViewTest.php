@@ -62,3 +62,9 @@ it('does not write the IP in the log when geolocation fails', function () {
 
     $this->get('/privacy-policy')->assertOk();
 });
+
+it('does not track a browser with the no_track cookie', function () {
+    $this->withCookie('no_track', '1')->get('/privacy-policy');
+
+    expect(PageView::count())->toBe(0);
+});

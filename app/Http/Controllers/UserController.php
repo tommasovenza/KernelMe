@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use Illuminate\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 
 
 class UserController extends Controller
@@ -31,6 +32,9 @@ class UserController extends Controller
                 ->intended('blog')
                 ->with('message', 'User Login Successfully');
         }
+
+        // do not track myself in analytics
+        Cookie::queue('no_track', '1', 60 * 24 * 365);
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
