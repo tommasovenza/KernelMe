@@ -50,6 +50,9 @@ class UserController extends Controller
 
         $request->session()->regenerateToken();
 
+        // add a session to avoid my visits app in analytics data
+        session()->flash('skip_tracking', true);
+
         return redirect('/')->with('message', 'User Logout Successfully');
     }
 }
