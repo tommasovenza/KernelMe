@@ -9,7 +9,7 @@
 @section('canonical', route('privacy'))
 
 @section('content')
-    <div class="container pt-10 pb-10">
+    <div class="container pt-10 pb-10 privacy">
         <h1 class="text-3xl mb-4">Privacy Policy</h1>
         <p>This website is operated by <strong>Tommaso Venza</strong> (hereinafter, the “Controller”).</p>
 

@@ -1,0 +1,33 @@
+.container.privacy h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 1.5em 0 0.5em;
+}
+.container.privacy p {
+    margin: 0 0 12px;
+    line-height: 1.75;
+}
+.container.privacy ul {
+    list-style: disc;
+    margin: 0 0 14px 22px;
+}
+.container.privacy li {
+    margin: 0.3em 0;
+}
+/* same underline as the blog posts, with a color visible in both themes */
+.container.privacy a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--text-secondary-color);
+    transition: text-decoration-color 0.15s ease;
+}
+.container.privacy a:hover {
+    text-decoration-color: var(--accent-color);
+}
+.container.privacy a:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
