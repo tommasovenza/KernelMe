@@ -101,6 +101,7 @@
                     <li><a href="{{ route('contacts') }}">Contacts</a></li>
                     {{-- If Auth --}}
                     @auth
+                        <li><a href="{{ route('analytics') }}">Analytics</a></li>
                         <li>
                             <form action="{{ route('logout') }}" method="POST">
                                 @csrf
@@ -134,6 +135,7 @@
                 <li><a href="{{ route('contacts') }}">Contacts</a></li>
                 {{-- If Auth --}}
                 @auth
+                    <li><a href="{{ route('analytics') }}">Analytics</a></li>
                     <li>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf

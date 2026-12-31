@@ -3,6 +3,7 @@
 use App\Models\PageView;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
 
@@ -51,4 +52,13 @@ it('stores a hash and never the IP', function () {
     $view = PageView::first();
     expect(strlen($view->visitor_hash))->toBe(64);
     expect($view->visitor_hash)->not->toContain('127.0.0.1');
+});
+
+it('does not write the IP in the log when geolocation fails', function () {
+    // 127.0.0.1 is never in the geolocation database
+    Log::shouldReceive('warning')
+        ->once()
+        ->withArgs(fn ($message) => !str_contains($message, '127.0.0.1'));
+
+    $this->get('/privacy-policy')->assertOk();
 });

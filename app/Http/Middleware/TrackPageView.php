@@ -52,7 +52,8 @@ class TrackPageView
             $city = $record->city->name;
         } catch (\Throwable $e) {
             // IP not found or file missing: leave geo fields empty
-            Log::warning('GeoIP fallito: ' . $e->getMessage());
+            // (log only the error type: the message contains the visitor's IP)
+            Log::warning('GeoIP fallito: ' . $e::class);
         }
 
         $data = [

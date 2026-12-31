@@ -31,6 +31,18 @@ it('accepts only the allowed periods', function ($value, $expected) {
     ['abc', 30],
 ]);
 
+it('shows the menu link to a logged-in user', function () {
+    $response = $this->actingAs(User::factory()->create())->get('/privacy-policy');
+
+    // desktop and mobile menu
+    $link = '<a href="' . route('analytics') . '">Analytics</a>';
+    expect(substr_count($response->getContent(), $link))->toBe(2);
+});
+
+it('hides the menu link from guests', function () {
+    $this->get('/privacy-policy')->assertOk()->assertDontSee(route('analytics'), false);
+});
+
 it('is noindex and has no canonical', function () {
     $this->actingAs(User::factory()->create())
         ->get('/analytics')
