@@ -26,9 +26,7 @@ class UserController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
-            // dd($credentials);
             $request->session()->regenerate();
-            // return view('layout.blog.create');
             return redirect()
                 ->intended('blog')
                 ->with('message', 'User Login Successfully');

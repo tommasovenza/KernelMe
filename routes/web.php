@@ -5,6 +5,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\LastFmController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\AnalyticsController;
 use App\Models\Post;
 
 // Home Route
@@ -45,6 +46,9 @@ Route::middleware(['auth', 'throttle:20,1'])->group(function () {
     Route::get('/posts/create', [PostController::class, 'postCreate'])->name('post.create');
     Route::post('/posts/store', [PostController::class, 'postStore'])->name('post.store');
     Route::delete('/posts/{post}', [PostController::class, 'postDestroy'])->name('post.destroy');
+
+    // Analytics Route
+    Route::get('/analytics', [AnalyticsController::class, 'showAnalytics'])->name('analytics');
 });
 // Show Post
 Route::get('/posts/{post}', [PostController::class, 'postShow'])->name('post.show');
