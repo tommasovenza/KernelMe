@@ -21,7 +21,7 @@ class TrackPageView
     public function handle(Request $request, Closure $next): Response
     {
         // check if I'm logged in and skip my visits AND other checks
-        if (auth()->check() || !$request->isMethod('GET') || session('skip_tracking') || $request->is('login', 'analytics', 'last-fm/*', 'top-artist', 'top-album', 'fetch-artists-images', 'sitemap.xml', 'llms.txt')) {
+        if (auth()->check() || !$request->isMethod('GET') || session('skip_tracking') || $request->cookie('no_track') || $request->is('login', 'analytics', 'last-fm/*', 'top-artist', 'top-album', 'fetch-artists-images', 'sitemap.xml', 'llms.txt')) {
             return $next($request);
         }
 
