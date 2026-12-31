@@ -63,20 +63,20 @@
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
-    text-decoration-color: rgba(0, 0, 0, 0.25);
+    text-decoration-color: var(--text-secondary-color);
     transition:
         text-decoration-color 0.15s ease,
         background-color 0.15s ease;
 }
 
 .container.blog-show .post-content a:hover {
-    text-decoration-color: rgba(0, 0, 0, 0.65);
+    text-decoration-color: var(--accent-color);
     background-color: rgba(0, 0, 0, 0.05); /* a little “highlight” */
     border-radius: 6px;
 }
 
 .container.blog-show .post-content a:focus-visible {
-    outline: 2px solid rgba(0, 0, 0, 0.35);
+    outline: 2px solid var(--accent-color);
     outline-offset: 3px;
     border-radius: 6px;
 }
