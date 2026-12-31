@@ -21,8 +21,13 @@
     <meta property="og:description" content="@yield('og_description', View::yieldContent('meta_description', 'Portfolio of Tommaso Venza, web developer working with Laravel, PHP and JavaScript. I build web applications, internal tools and content-driven sites.'))">
     <meta property="og:url" content="@yield('og_url', url()->current())">
     <meta property="og:image" content="{{ asset('img/og-image.jpg') }}">
-    {{-- Canonical --}}
-    <link rel="canonical" href="@yield('canonical', url()->current())">
+    {{-- Private pages set "robots" and have no canonical --}}
+    @hasSection('robots')
+        <meta name="robots" content="@yield('robots')">
+    @else
+        {{-- Canonical --}}
+        <link rel="canonical" href="@yield('canonical', url()->current())">
+    @endif
     {{-- Favicon --}}
     <link rel="icon" type="image/x-icon" href="{{ asset('/images/head.ico') }}" />
     {{-- Token --}}

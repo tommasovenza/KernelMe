@@ -60,7 +60,7 @@ Route::post('/contact-form', [ContactController::class, 'submitContactForm'])
     ->middleware('throttle:10,1');
 
 // User form
-Route::get('/login', [UserController::class, 'showLogin'])->name('show-login')->middleware('guest');;
+Route::get('/login', [UserController::class, 'showLogin'])->name('login')->middleware('guest');
 Route::post('/auth', [UserController::class, 'authUser'])->name('auth-user')->middleware('throttle:10,1');
 Route::post('/logout', [UserController::class, 'logout'])->name('logout')->middleware('auth');
 

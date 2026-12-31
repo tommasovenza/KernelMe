@@ -1,0 +1,69 @@
+/* Period */
+.analytics-periods a:not([aria-current]) {
+    opacity: 0.6;
+}
+.analytics-periods a:not([aria-current]):hover {
+    opacity: 1;
+}
+/* Main Numbers */
+.analytics-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2em;
+}
+.analytics-card {
+    border: 2px solid var(--text-secondary-color);
+    border-radius: 0.2em;
+    padding: 1em;
+    min-width: 0;
+}
+.analytics-card strong,
+.ranking-label {
+    overflow-wrap: anywhere;
+}
+/* Visits per Day */
+.analytics-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 200px;
+    margin: 0.5em 0;
+    border-bottom: 2px solid var(--text-secondary-color);
+}
+.analytics-chart li {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+}
+.analytics-chart-bar {
+    width: 100%;
+    background-color: var(--accent-color);
+}
+.analytics-chart li:hover .analytics-chart-bar {
+    opacity: 0.7;
+}
+/* Rankings */
+.analytics-rankings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2em;
+}
+.ranking li {
+    margin: 0.5em 0;
+}
+.ranking-bar {
+    height: 6px;
+    margin-top: 0.2em;
+    border-radius: 0.2em;
+    background-color: var(--accent-color);
+}
+
+@media (max-width: 700px) {
+    .analytics-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
