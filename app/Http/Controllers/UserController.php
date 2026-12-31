@@ -19,7 +19,6 @@ class UserController extends Controller
 
     public function authUser(Request $request): RedirectResponse
     {
-
         // getting credentials
         $credentials = $request->validate([
             'email' => 'required|email',
@@ -28,13 +27,14 @@ class UserController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
+
+            // do not track myself in analytics
+            Cookie::queue('no_track', '1', 60 * 24 * 365);
+
             return redirect()
                 ->intended('blog')
                 ->with('message', 'User Login Successfully');
         }
-
-        // do not track myself in analytics
-        Cookie::queue('no_track', '1', 60 * 24 * 365);
 
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
